@@ -94,34 +94,55 @@ stage('Build Backend') {
 }
 
         // -------------------- OPTIONAL: DIRECT ARGO CD SYNC ------------------------
-        stage('Trigger ArgoCD Sync') {
-            steps {
-                // Install argocd CLI if it isn’t already present
-                sh '''
-                if ! command -v argocd >/dev/null; then
-                  curl -sSL -o /usr/local/bin/argocd \
-                    https://github.com/argoproj/argo-cd/releases/download/v2.11.0/argocd-linux-amd64
-                  chmod +x /usr/local/bin/argocd
-                fi
-                '''
+       stage('Trigger ArgoCD Sync') {
+    steps {
 
-                // Retrieve the Argo CD server hostname (LoadBalancer)
-                script {
-                    env.ARGOCD_HOST = sh(
-                        script: "kubectl -n argocd get svc argocd-server -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'",
-                        returnStdout: true
-                    ).trim()
-                }
+        // Install ArgoCD CLI in Jenkins home directory
+        sh '''
+            mkdir -p $HOME/bin
 
-                // Use the password you stored as a secret text credential (ID = argocd-pwd)
-                withCredentials([string(credentialsId: 'argocd-pwd', variable: 'ARGO_PWD')]) {
-                    sh """
-                    argocd login $ARGOCD_HOST --username admin --password $ARGO_PWD --insecure
-                    argocd app sync expense-tracker
-                    """
-                }
+            if ! command -v argocd >/dev/null 2>&1; then
+                curl -fsSL \
+                  -o $HOME/bin/argocd \
+                  https://github.com/argoproj/argo-cd/releases/download/v2.11.0/argocd-linux-amd64
+
+                chmod +x $HOME/bin/argocd
+            fi
+
+            export PATH=$HOME/bin:$PATH
+
+            argocd version --client
+        '''
+
+        // Retrieve ArgoCD server hostname
+        script {
+            env.ARGOCD_HOST = sh(
+                script: "kubectl -n argocd get svc argocd-server -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'",
+                returnStdout: true
+            ).trim()
+
+            if (!env.ARGOCD_HOST) {
+                error("ArgoCD LoadBalancer hostname not found!")
             }
         }
+
+        // Login and synchronize application
+        withCredentials([
+            string(credentialsId: 'argocd-pwd', variable: 'ARGO_PWD')
+        ]) {
+            sh '''
+                export PATH=$HOME/bin:$PATH
+
+                argocd login "$ARGOCD_HOST" \
+                    --username admin \
+                    --password "$ARGO_PWD" \
+                    --insecure
+
+                argocd app sync expense-tracker
+            '''
+        }
+    }
+}
     }
 
     post {
