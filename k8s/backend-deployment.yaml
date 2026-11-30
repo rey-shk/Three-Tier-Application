@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: expense-tracker-backend
+  namespace: expense-tracker
+  labels:
+    app: expense-tracker-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: expense-tracker-backend
+  template:
+    metadata:
+      labels:
+        app: expense-tracker-backend
+    spec:
+      containers:
+        - name: backend
+          image: 012088228061.dkr.ecr.us-east-1.amazonaws.com/expense-tracker-backend
+          ports:
+            - containerPort: 5000
+          env:
+            - name: MONGO_URI
+              value: "mongodb://expense-tracker-mongo:27017/expenses"

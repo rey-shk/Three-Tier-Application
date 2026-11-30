@@ -1,0 +1,113 @@
+pipeline {
+    agent any
+    environment {
+        // ---- ECR -----------------------------------------------------------------
+        AWS_ACCOUNT   = "123456789012"
+        AWS_REGION    = "us-east-1"
+        REG_FRONTEND  = "${AWS_ACCOUNT}.dkr.ecr.${AWS_REGION}.amazonaws.com/expense-tracker-frontend"
+        REG_BACKEND   = "${AWS_ACCOUNT}.dkr.ecr.${AWS_REGION}.amazonaws.com/expense-tracker-backend"
+        // Use the build number as a simple tag (or git SHA if you prefer)
+        IMAGE_TAG     = "${env.BUILD_NUMBER}"
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                git url: 'git@github.com:your-org/expense-tracker.git',
+                    credentialsId: 'git-ssh',
+                    branch: 'main'
+            }
+        }
+
+        // -------------------- FRONTEND -------------------------------------------
+        stage('Build Frontend') {
+            steps {
+                dir('frontend') {
+                    sh 'npm ci'                // install deps
+                    sh 'npm run build'          // create static assets
+                    sh "docker build -t ${REG_FRONTEND}:${IMAGE_TAG} ."
+                }
+            }
+        }
+
+        // -------------------- BACKEND --------------------------------------------
+        stage('Build Backend') {
+            steps {
+                dir('backend') {
+                    sh 'pytest -q'              // run unit tests (optional)
+                    sh "docker build -t ${REG_BACKEND}:${IMAGE_TAG} ."
+                }
+            }
+        }
+
+        // -------------------- PUSH IMAGES -----------------------------------------
+        stage('Push Images to ECR') {
+            steps {
+                // Login to ECR (the AWS CLI must be installed on the Jenkins host)
+                sh """
+                aws ecr get-login-password --region ${AWS_REGION} |
+                  docker login --username AWS --password-stdin ${AWS_ACCOUNT}.dkr.ecr.${AWS_REGION}.amazonaws.com
+                """
+                sh "docker push ${REG_FRONTEND}:${IMAGE_TAG}"
+                sh "docker push ${REG_BACKEND}:${IMAGE_TAG}"
+            }
+        }
+
+        // -------------------- UPDATE MANIFESTS ------------------------------------
+        stage('Update K8s Manifests') {
+            steps {
+                // Replace the placeholder image tags in the deployment yaml files
+                sh """
+                sed -i 's|image: .*frontend:.*|image: ${REG_FRONTEND}:${IMAGE_TAG}|g' k8s/frontend-deployment.yaml
+                sed -i 's|image: .*backend:.*|image: ${REG_BACKEND}:${IMAGE_TAG}|g' k8s/backend-deployment.yaml
+                """
+
+                // Commit the changes back to the repo (so Argo CD sees them)
+                sh """
+                git config user.email 'ci@your-org.com'
+                git config user.name 'Jenkins CI'
+                git add k8s/frontend-deployment.yaml k8s/backend-deployment.yaml
+                git commit -m 'CI: bump images to ${IMAGE_TAG}' || true
+                git push origin HEAD:main
+                """
+            }
+        }
+
+        // -------------------- OPTIONAL: DIRECT ARGO CD SYNC ------------------------
+        stage('Trigger ArgoCD Sync') {
+            steps {
+                // Install argocd CLI if it isn’t already present
+                sh '''
+                if ! command -v argocd >/dev/null; then
+                  curl -sSL -o /usr/local/bin/argocd \
+                    https://github.com/argoproj/argo-cd/releases/download/v2.11.0/argocd-linux-amd64
+                  chmod +x /usr/local/bin/argocd
+                fi
+                '''
+
+                // Retrieve the Argo CD server hostname (LoadBalancer)
+                script {
+                    env.ARGOCD_HOST = sh(
+                        script: "kubectl -n argocd get svc argocd-server -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'",
+                        returnStdout: true
+                    ).trim()
+                }
+
+                // Use the password you stored as a secret text credential (ID = argocd-pwd)
+                withCredentials([string(credentialsId: 'argocd-pwd', variable: 'ARGO_PWD')]) {
+                    sh """
+                    argocd login $ARGOCD_HOST --username admin --password $ARGO_PWD --insecure
+                    argocd app sync expense-tracker
+                    """
+                }
+            }
+        }
+    }
+
+    post {
+        failure {
+            mail to: 'dev-team@example.com',
+                 subject: "[FAIL] Expense‑Tracker CI #${env.BUILD_NUMBER}",
+                 body: "Check Jenkins job ${env.BUILD_URL}"
+        }
+    }
+}

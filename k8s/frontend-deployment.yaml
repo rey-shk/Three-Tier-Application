@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: expense-tracker-frontend
+  namespace: expense-tracker
+  labels:
+    app: expense-tracker-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: expense-tracker-frontend
+  template:
+    metadata:
+      labels:
+        app: expense-tracker-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: 012088228061.dkr.ecr.us-east-1.amazonaws.com/expense-tracker-frontend
+          ports:
+            - containerPort: 80
+          env:
+            - name: REACT_APP_API_URL
+              value: "http://expense-tracker-backend:5000"

@@ -1,0 +1,56 @@
+# ----- Python / Flask -------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg
+*.egg-info/
+venv/
+.env
+instance/
+*.sqlite3
+db.sqlite3
+
+# ----- Node / React --------------------------------------------------
+node_modules/
+npm-debug.log
+yarn-debug.log*
+yarn-error.log*
+dist/
+build/
+.cache/
+.sass-cache/
+.env.local
+.env.development
+.env.test
+.env.production
+
+# ----- Docker ---------------------------------------------------------
+.dockerignore
+docker-compose.override.yml
+docker-compose.dev.yml
+*.tar
+*.img
+
+# ----- VS Code ---------------------------------------------------------
+.vscode/
+*.code-workspace
+
+# ----- IDEs / Editors -------------------------------------------------
+.idea/
+*.iml
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.project
+*.classpath
+*.cproject
+
+# ----- OS generated files ---------------------------------------------
+Thumbs.db
+.DS_Store
+ehthumbs.db
+Desktop.ini
+
+# ----- Jenkins ---------------------------------------------------------
+Jenkinsfile.user   # (if you ever create a local copy)
