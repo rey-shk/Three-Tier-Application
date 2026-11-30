@@ -64,24 +64,34 @@ stage('Build Backend') {
         }
 
         // -------------------- UPDATE MANIFESTS ------------------------------------
-        stage('Update K8s Manifests') {
-            steps {
-                // Replace the placeholder image tags in the deployment yaml files
-                sh """
-                sed -i 's|image: .*frontend:.*|image: ${REG_FRONTEND}:${IMAGE_TAG}|g' k8s/frontend-deployment.yaml
-                sed -i 's|image: .*backend:.*|image: ${REG_BACKEND}:${IMAGE_TAG}|g' k8s/backend-deployment.yaml
-                """
+       stage('Update K8s Manifests') {
+    steps {
+        sh '''
+            sed -i "s|image: .*frontend:.*|image: 012088228061.dkr.ecr.us-east-1.amazonaws.com/expense-tracker-frontend:${BUILD_NUMBER}|g" k8s/frontend-deployment.yaml
 
-                // Commit the changes back to the repo (so Argo CD sees them)
-                sh """
-                git config user.email 'rey.shk@gmail.com'
-                git config user.name 'Jenkins CI'
+            sed -i "s|image: .*backend:.*|image: 012088228061.dkr.ecr.us-east-1.amazonaws.com/expense-tracker-backend:${BUILD_NUMBER}|g" k8s/backend-deployment.yaml
+        '''
+
+        withCredentials([usernamePassword(
+            credentialsId: 'git-ssh',
+            usernameVariable: 'GIT_USERNAME',
+            passwordVariable: 'GIT_PASSWORD'
+        )]) {
+            sh '''
+                git config user.email "rey.shk@gmail.com"
+                git config user.name "Jenkins CI"
+
                 git add k8s/frontend-deployment.yaml k8s/backend-deployment.yaml
-                git commit -m 'CI: bump images to ${IMAGE_TAG}' || true
-                git push origin HEAD:main
-                """
-            }
+
+                if ! git diff --cached --quiet; then
+                    git commit -m "CI: bump images to ${BUILD_NUMBER}"
+                fi
+
+                git push https://${GIT_USERNAME}:${GIT_PASSWORD}@github.com/rey-shk/Three-Tier-Application.git HEAD:main
+            '''
         }
+    }
+}
 
         // -------------------- OPTIONAL: DIRECT ARGO CD SYNC ------------------------
         stage('Trigger ArgoCD Sync') {
