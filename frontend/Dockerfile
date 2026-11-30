@@ -13,6 +13,9 @@ RUN npm run build
 # Runtime stage
 FROM nginx:alpine
 
+# Remove default nginx config that may contain old upstream definitions
+RUN rm /etc/nginx/conf.d/default.conf
+
 # Copy Vite production build
 COPY --from=builder /app/dist /usr/share/nginx/html
 
