@@ -1,34 +1,26 @@
-# --------------------------------------------------------------
-#  Stage 1 – build the React app
-# --------------------------------------------------------------
+# ---------- Builder stage ----------
 FROM node:20-alpine AS builder
-
-# Set working directory inside the container
 WORKDIR /app
 
-# Copy only package metadata first (caches npm install)
+# Install dependencies (uses lock file for exact versions)
 COPY package*.json ./
-RUN npm ci                     # install exact dependencies
+RUN npm ci
 
-# Copy the rest of the source code
+# Copy source and build the production bundle
 COPY . .
+RUN npm run build   # creates /app/build
 
-# Build the production static bundle (outputs to /app/build)
-RUN npm run build
-
-# --------------------------------------------------------------
-#  Stage 2 – serve the static files with nginx
-# --------------------------------------------------------------
+# ---------- Runtime stage ----------
 FROM nginx:alpine
 
-# Remove the default nginx site that contains the “backend” upstream
+# 1️⃣ Remove the default nginx config that references "backend"
 RUN rm /etc/nginx/conf.d/default.conf
 
-# Copy the compiled React assets into the directory nginx serves
+# 2️⃣ Copy the static files produced by the builder into nginx’s html dir
 COPY --from=builder /app/build /usr/share/nginx/html
 
-# (Optional) expose the HTTP port – the Deployment already expects 80
+# Expose the port that the Deployment expects
 EXPOSE 80
 
-# The default nginx entrypoint (`nginx -g 'daemon off;'`) is kept
+# 3️⃣ Use nginx's default entrypoint (keeps the container alive)
 CMD ["nginx", "-g", "daemon off;"]
