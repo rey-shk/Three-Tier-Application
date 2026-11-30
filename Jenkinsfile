@@ -33,7 +33,8 @@ pipeline {
         stage('Build Backend') {
             steps {
                 dir('backend') {
-                    sh 'pytest -q'              // run unit tests (optional)
+                    // Run tests inside a Python Docker container
+                    sh '''docker run --rm -v "$PWD":/app -w /app python:3.11-alpine sh -c "pip install pytest && pytest -q"'''
                     sh "docker build -t ${REG_BACKEND}:${IMAGE_TAG} ."
                 }
             }
@@ -108,8 +109,8 @@ pipeline {
             script {
                 echo "Cleaning up local Docker images to conserve disk space..."
                 sh """
-                    docker rmi ${BACKEND_IMAGE}:${IMAGE_TAG} || true
-                    docker rmi ${FRONTEND_IMAGE}:${IMAGE_TAG} || true
+                    docker rmi ${REG_BACKEND}:${IMAGE_TAG} || true
+                    docker rmi ${REG_FRONTEND}:${IMAGE_TAG} || true
                 """
             }
         }
