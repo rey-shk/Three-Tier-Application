@@ -16,7 +16,7 @@ spec:
         app: expense-tracker-frontend
     spec:
       containers:
-        - name: frontend
+        - name: expense-tracker-frontend
           image: 012088228061.dkr.ecr.us-east-1.amazonaws.com/expense-tracker-frontend
           ports:
             - containerPort: 80
