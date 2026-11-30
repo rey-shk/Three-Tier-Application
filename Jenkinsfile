@@ -2,7 +2,7 @@ pipeline {
     agent any
     environment {
         // ---- ECR -----------------------------------------------------------------
-        AWS_ACCOUNT   = "123456789012"
+        AWS_ACCOUNT   = "012088228061"
         AWS_REGION    = "us-east-1"
         REG_FRONTEND  = "${AWS_ACCOUNT}.dkr.ecr.${AWS_REGION}.amazonaws.com/expense-tracker-frontend"
         REG_BACKEND   = "${AWS_ACCOUNT}.dkr.ecr.${AWS_REGION}.amazonaws.com/expense-tracker-backend"
@@ -12,7 +12,7 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                git url: 'git@github.com:your-org/expense-tracker.git',
+                git url: 'https://github.com/rey-shk/Three-Tier-Application.git',
                     credentialsId: 'git-ssh',
                     branch: 'main'
             }
@@ -63,7 +63,7 @@ pipeline {
 
                 // Commit the changes back to the repo (so Argo CD sees them)
                 sh """
-                git config user.email 'ci@your-org.com'
+                git config user.email 'rey.shk@gmail.com'
                 git config user.name 'Jenkins CI'
                 git add k8s/frontend-deployment.yaml k8s/backend-deployment.yaml
                 git commit -m 'CI: bump images to ${IMAGE_TAG}' || true
@@ -105,7 +105,7 @@ pipeline {
 
     post {
         failure {
-            mail to: 'dev-team@example.com',
+            mail to: 'rey.shk@gmail.com',
                  subject: "[FAIL] Expense‑Tracker CI #${env.BUILD_NUMBER}",
                  body: "Check Jenkins job ${env.BUILD_URL}"
         }
