@@ -33,8 +33,8 @@ pipeline {
         stage('Build Backend') {
             steps {
                 dir('backend') {
-                    // Run tests inside a Python Docker container
-                    sh '''docker run --rm -v "$PWD":/app -w /app python:3.11-alpine sh -c "pip install pytest && pytest -q"'''
+                    // Run tests inside a Python Docker container with required deps
+                    sh '''docker run --rm -v "$PWD":/app -w /app python:3.11-alpine sh -c "pip install pytest mongomock && pytest -q"'''
                     sh "docker build -t ${REG_BACKEND}:${IMAGE_TAG} ."
                 }
             }
