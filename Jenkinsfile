@@ -30,15 +30,25 @@ pipeline {
         }
 
         // -------------------- BACKEND --------------------------------------------
-        stage('Build Backend') {
-            steps {
-                dir('backend') {
-                    // Run tests inside a Python Docker container with required deps
-                    sh '''docker run --rm -v "$PWD":/app -w /app python:3.11-alpine sh -c "pip install pytest mongomock flask flask-cors && pytest -q"'''
-                    sh "docker build -t ${REG_BACKEND}:${IMAGE_TAG} ."
-                }
-            }
+        
+stage('Build Backend') {
+    steps {
+        dir('backend') {
+            // Install all backend dependencies and run tests
+            sh '''
+                docker run --rm \
+                  -v "$PWD":/app \
+                  -w /app \
+                  python:3.11-alpine \
+                  sh -c "pip install --no-cache-dir -r requirements.txt && pytest -q"
+            '''
+
+            // Build backend Docker image
+            sh "docker build -t ${REG_BACKEND}:${IMAGE_TAG} ."
         }
+    }
+}
+
 
         // -------------------- PUSH IMAGES -----------------------------------------
         stage('Push Images to ECR') {
