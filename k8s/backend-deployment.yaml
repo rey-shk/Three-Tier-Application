@@ -16,7 +16,7 @@ spec:
         app: expense-tracker-backend
     spec:
       containers:
-        - name: expense-tracker-backend
+        - name: backend
           image: 012088228061.dkr.ecr.us-east-1.amazonaws.com/expense-tracker-backend
           ports:
             - containerPort: 5000
