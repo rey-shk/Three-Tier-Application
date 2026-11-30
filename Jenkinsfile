@@ -104,10 +104,20 @@ pipeline {
     }
 
     post {
+        always {
+            script {
+                echo "Cleaning up local Docker images to conserve disk space..."
+                sh """
+                    docker rmi ${BACKEND_IMAGE}:${IMAGE_TAG} || true
+                    docker rmi ${FRONTEND_IMAGE}:${IMAGE_TAG} || true
+                """
+            }
+        }
+        success {
+            echo "Pipeline completed successfully! Application is live on Kubernetes."
+        }
         failure {
-            mail to: 'rey.shk@gmail.com',
-                 subject: "[FAIL] Expense‑Tracker CI #${env.BUILD_NUMBER}",
-                 body: "Check Jenkins job ${env.BUILD_URL}"
+            echo "Pipeline failed! Inspect console output for detailed logs."
         }
     }
 }
