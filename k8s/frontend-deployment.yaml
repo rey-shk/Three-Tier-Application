@@ -17,7 +17,8 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: 012088228061.dkr.ecr.us-east-1.amazonaws.com/expense-tracker-frontend:v4          ports:
+          image: 012088228061.dkr.ecr.us-east-1.amazonaws.com/expense-tracker-frontend:v4          
+          ports:
             - containerPort: 80
           env:
             - name: REACT_APP_API_URL
