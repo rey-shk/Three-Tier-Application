@@ -51,6 +51,3 @@ Thumbs.db
 .DS_Store
 ehthumbs.db
 Desktop.ini
-
-# ----- Jenkins ---------------------------------------------------------
-Jenkinsfile.user   # (if you ever create a local copy)
