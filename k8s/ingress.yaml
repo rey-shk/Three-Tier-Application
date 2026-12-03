@@ -12,17 +12,17 @@ metadata:
 spec:
   ingressClassName: alb
   rules:
-    - host: app.techmiyaedtech.com
+    - host: app.example.com
       http:
         paths:
-          - path: /?(.*)
+          - path: /
             pathType: Prefix
             backend:
               service:
                 name: expense-tracker-frontend
                 port:
                   number: 80
-          - path: /
+          - path: /api
             pathType: Prefix
             backend:
               service:
