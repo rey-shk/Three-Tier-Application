@@ -5,6 +5,8 @@ metadata:
   namespace: expense-tracker
   labels:
     app: expense-tracker-backend
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-path: /api/health
 spec:
   type: ClusterIP
   selector:
