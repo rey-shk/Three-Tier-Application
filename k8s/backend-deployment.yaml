@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: 012088228061.dkr.ecr.us-east-1.amazonaws.com/expense-tracker-backend
+          image: 012088228061.dkr.ecr.us-east-1.amazonaws.com/expense-tracker-backend:latest
           ports:
             - containerPort: 5000
           env:
